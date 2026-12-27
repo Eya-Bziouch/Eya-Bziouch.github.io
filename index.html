@@ -1,0 +1,472 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Eya Bzeouich, software engineer</title>
+<meta name="description" content="Eya Bzeouich, software engineering student in Monastir, Tunisia. Scroll to roll a ball through a 3D machine built from my projects.">
+<meta property="og:title" content="Eya Bzeouich, software engineering student">
+<meta property="og:description" content="A 3D machine you can roll through. Nothing moves until it's allowed to.">
+<meta property="og:type" content="website">
+<meta name="theme-color" content="#713B4B">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='15' fill='%23F7EEE5'/%3E%3Cpath d='M1.6 12h28.8a15 15 0 0 1 0 8H1.6a15 15 0 0 1 0-8z' fill='%23713B4B'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Gloock&family=Hanken+Grotesk:wght@400;500;700&display=swap">
+<style>
+/* One ball, one track, four colours: wine, rose, blush, cream. Nothing moves until it is allowed to. */
+:root{color-scheme:light;--ink:#713B4B;--rose:#A65F70;--blush:#DDAEAD;--cream:#F7EEE5}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--ink);color:var(--ink);font:17px/1.5 "Hanken Grotesk",system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:Gloock,Georgia,serif;font-weight:400;line-height:1.02;margin:0}
+p{margin:0}a{color:inherit;text-underline-offset:4px}
+button,.btn{font:700 16px "Hanken Grotesk",system-ui,sans-serif;min-height:44px;padding:8px 18px;border:0;border-radius:6px;background:var(--ink);color:var(--cream);cursor:pointer;display:inline-flex;align-items:center;text-decoration:none;transition:transform .15s}
+button:hover,.btn:hover{transform:translateY(-2px)}button:active{transform:translateY(1px)}
+:focus-visible{outline:3px solid var(--ink);outline-offset:3px;box-shadow:0 0 0 3px var(--cream)}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+#gl{position:fixed;inset:0;width:100%;height:100%;z-index:1;pointer-events:none;display:block}
+nav{position:fixed;z-index:5;top:0;left:0;right:0;display:flex;justify-content:flex-end;gap:10px;padding:14px max(3vw,16px);pointer-events:none}
+nav button{pointer-events:auto;background:var(--cream);color:var(--ink);box-shadow:0 0 0 2px var(--ink)}
+#dots{position:fixed;z-index:5;right:max(1.2vw,8px);top:50%;transform:translateY(-50%);display:grid}
+#dots a{display:grid;place-items:center;width:32px;height:44px}
+#dots a::after{content:"";width:10px;height:10px;border-radius:9px;border:2px solid var(--ink);background:var(--cream);transition:height .3s}
+#dots a.on::after{height:30px;background:var(--ink);border-color:var(--cream)}
+#hero{height:100vh;height:100svh;position:relative}
+#hero h1{position:absolute;z-index:0;left:max(3vw,16px);right:max(3vw,16px);top:4vh;color:var(--cream);font-size:min(13.5vw,29vh);line-height:.93;letter-spacing:-.02em}
+#hero h1 span{display:block}
+#hero div{position:absolute;z-index:2;left:max(3vw,16px);bottom:5vh;max-width:430px;background:var(--cream);padding:22px 24px;border-radius:6px}
+#hero h2{font-size:32px}#hero p{margin:10px 0 16px}
+@media(max-height:560px){#dots{display:none}}@media(max-width:700px){#dots a{height:36px}#hero h1{top:11vh;font-size:20vw;z-index:2}#hero div{right:16px;padding:18px}#hero h2{font-size:27px}}
+</style>
+<canvas id="gl" aria-hidden="true"></canvas>
+<nav><button id="qopen">Quick read</button></nav>
+<div id="dots" role="navigation" aria-label="Stops on the track"></div>
+
+<section id="hero" class="stop" data-name="Start">
+  <h1><span>Eya</span><span>Bzeouich</span></h1>
+  <div><h2>Nothing moves until it’s allowed to</h2><p>I’m a software engineering student in Monastir, and I build systems that enforce their own rules. Here is one you can roll through.</p><button id="release">Release the ball</button></div>
+</section>
+
+<style>
+.stop{position:relative}.leg{height:260vh}
+.panel{position:sticky;z-index:2;top:0;height:100vh;height:100svh;display:flex;align-items:center;padding:0 max(3vw,16px);pointer-events:none}
+.card{pointer-events:auto;width:min(440px,100%);background:var(--cream);border-radius:6px;padding:28px 28px 26px}
+.card h2{font-size:clamp(36px,4.6vw,58px);margin-bottom:12px}.card p+p{margin-top:10px}
+.card .tech{font-weight:700;font-size:15px}
+.try{margin-top:18px;padding-top:16px;border-top:3px solid var(--ink)}
+.try .row{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0}
+.card button.on{color:var(--ink)}.card button.on{background:var(--blush);color:var(--ink)}
+.try [role=status]{min-height:3em;font-weight:500}
+.card.no{animation:no .4s}@keyframes no{25%,75%{transform:translateX(-7px)}50%{transform:translateX(7px)}}
+#end{height:200vh}#end .card{background:var(--ink);color:var(--cream)}#end .btn,#end button{background:var(--cream);color:var(--ink)}#end .panel{align-items:flex-end;padding-bottom:6vh}
+@media(max-width:700px){.panel{align-items:flex-end;padding-bottom:14px}.card{padding:18px;font-size:16px;line-height:1.4;margin-right:26px}.card h2{font-size:32px;margin-bottom:6px}.card .tech{font-size:14px}.try{margin-top:10px;padding-top:10px}.try .row{margin:6px 0}}
+</style>
+<main>
+<section id="contracthub" class="stop leg" data-name="ContractHub"><div class="panel"><div class="card">
+  <h2>ContractHub</h2>
+  <p>A contract platform for a telecom operator, from my internship at Billcom Consulting. The server checks every change of status, and an append-only trail keeps each price and date.</p>
+  <p class="tech">Spring Boot, React, MongoDB Atlas</p>
+  <div class="try"><b>Three gates, one legal order. Try to cheat.</b><div class="row" id="cb"><button data-s="0">Pending</button><button data-s="1">Active</button><button data-s="2">Cancelled</button></div><p role="status" id="co">The contract is pending. Pick its next status.</p></div>
+</div></div></section>
+
+<section id="epochflow" class="stop leg" data-name="EpochFlow"><div class="panel"><div class="card">
+  <h2>EpochFlow</h2>
+  <p>An employee’s whole stay at a company, from the onboarding request to GDPR-compliant account closure. HR, IT and managers share one state machine. Built for Nuit de l’Info 2026.</p>
+  <p class="tech">NestJS, React, PostgreSQL, XState, Keycloak</p>
+  <div class="try"><b>Each role can turn only its own disc, in turn.</b><div class="row" id="eb"><button data-r="0">Manager</button><button data-r="1">HR</button><button data-r="2">IT</button></div><p role="status" id="eo">A new hire is waiting. Simplified from the real workflow.</p></div>
+</div></div></section>
+
+<section id="skillpulse" class="stop leg" data-name="SkillPulse"><div class="panel"><div class="card">
+  <h2>SkillPulse</h2>
+  <p>A map of what you know, where every skill loses its glow until you practise it again. It runs entirely on your own device.</p>
+  <p class="tech">React, TypeScript, React Flow, IndexedDB. <a href="https://skill-pulse-7qbc.vercel.app/">Open the live app</a></p>
+  <div class="try"><b>The lights are skills. Neglect them.</b><div class="row"><button id="skip">Let a month pass</button><button id="practise">Practise one</button></div><p role="status" id="so">All lit. Sample skills.</p></div>
+</div></div></section>
+
+<section id="more" class="stop leg" data-name="More work"><div class="panel"><div class="card">
+  <h2>And it kept going</h2>
+  <p><b>ISIMM ClubHub.</b> Admin platform with event approvals. NestJS, PostgreSQL. 4th place, ACT Hackathon.</p>
+  <p><b>CoUniDrive.</b> Carpooling app with booking and live chat. React Native, Node.js, MongoDB.</p>
+  <p><b>Rafik.</b> Chatbot with semantic search. Flask, ChromaDB. Nuit de l’Info 2025.</p>
+</div></div></section>
+
+<section id="road" class="stop leg" data-name="Experience and education"><div class="panel"><div class="card">
+  <h2>Step by step</h2>
+  <div class="row" id="rb" style="display:flex;flex-wrap:wrap;gap:8px"><button data-k="0">Bac</button><button data-k="1">ISIMM</button><button data-k="2">WeDATA</button><button data-k="3">Billcom</button></div>
+  <div class="try" id="rt" role="status" style="min-height:178px"></div>
+</div></div></section>
+
+<section id="jar" class="stop leg" data-name="Tools"><div class="panel"><div class="card">
+  <h2>Everything in the jar</h2>
+  <p>35 tools I have worked with. Pick a kind and they float up, or stir the jar with your pointer.</p>
+  <div class="try"><div class="row" id="jb"></div><p role="status" id="jo">Nothing picked yet.</p></div>
+</div></div></section>
+
+<section id="board" class="stop leg" data-name="Languages"><div class="panel"><div class="card">
+  <h2>Hello, four ways</h2>
+  <p>I speak Arabic, French, English and Turkish. The ball turns the board as it rolls.</p>
+  <div class="try"><div class="row" id="lb"><button data-k="0">Arabic</button><button data-k="1">French</button><button data-k="2">English</button><button data-k="3">Turkish</button></div></div>
+</div></div></section>
+
+<section id="cradle" class="stop leg" data-name="Volunteering"><div class="panel"><div class="card">
+  <h2>What you give gets passed on</h2>
+  <p><b>SOS Monastir.</b> Ambassador.</p>
+  <p><b>ARSII and other university clubs.</b> Active member, in human resources and sponsoring.</p>
+  <p><b>Scouts.</b> Member from 2020 to 2022.</p>
+  <div class="try"><button id="push">Give it a push</button></div>
+</div></div></section>
+
+<section id="end" class="stop" data-name="Finish"><div class="panel"><div class="card">
+  <h2>Every gate opened</h2><p>That was the whole machine. If you are building one of your own, I’d like to hear about it.</p>
+  <div class="try" style="border:0;padding:0"><div class="row"><a class="btn" href="mailto:eyaabziouch2@gmail.com">Email me</a><a class="btn" href="https://github.com/Eya-Bziouch">GitHub</a><a class="btn" href="https://www.linkedin.com/in/eya-bzeouich-3306a5373">LinkedIn</a></div></div><p>eyaabziouch2@gmail.com</p>
+</div></div></section>
+
+<style>
+#quick{width:min(860px,calc(100% - 24px));max-height:88vh;border:0;border-radius:6px;padding:clamp(20px,4vw,44px);background:var(--cream);color:var(--ink);overflow:auto}
+#quick::backdrop{background:#3b1a27cc}#quick h2{font-size:36px;margin:0 60px 20px 0}#quick form{position:absolute;right:20px;top:20px}
+#quick dl{margin:0;display:grid;grid-template-columns:130px minmax(0,1fr);gap:14px 20px}#quick dt{font-weight:700}#quick dd{margin:0}
+@media(max-width:600px){#quick dl{grid-template-columns:minmax(0,1fr);gap:2px}#quick dd{margin-bottom:12px}}
+</style>
+<dialog id="quick" aria-labelledby="qh"><form method="dialog"><button>Close</button></form><h2 id="qh">Eya in one minute</h2><dl>
+<dt>Experience</dt><dd>Full-stack software engineer intern, Billcom Consulting, Aug 2026. Data analyst intern, WeDATA Consult, Jul 2025.</dd>
+<dt>Projects</dt><dd>ContractHub, EpochFlow, SkillPulse, ISIMM ClubHub, CoUniDrive, Rafik.</dd>
+<dt>Education</dt><dd>Computer science engineering, software, ISIMM Monastir, since 2023. Baccalaureate in mathematics, highest honours, 2023.</dd>
+<dt>Tools</dt><dd id="qt"></dd>
+<dt>Languages</dt><dd>Arabic, French, English, Turkish.</dd>
+<dt>Volunteering</dt><dd>Ambassador for SOS Monastir, university clubs, Scouts.</dd>
+<dt>Contact</dt><dd>eyaabziouch2@gmail.com, <a href="https://github.com/Eya-Bziouch">GitHub</a>, <a href="https://www.linkedin.com/in/eya-bzeouich-3306a5373">LinkedIn</a></dd></dl></dialog>
+</main>
+
+<script src="https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.min.js"></script>
+<script>
+{
+const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
+const calm=matchMedia('(prefers-reduced-motion:reduce)').matches, T=window.THREE;
+const stops=$$('.stop');
+$('#dots').innerHTML=stops.map(s=>`<a href="#${s.id}" aria-label="${s.dataset.name}"></a>`).join('');
+const jump=id=>$(id).scrollIntoView({behavior:calm?'auto':'smooth'});
+$('#release').onclick=()=>jump('#contracthub');
+const clamp=(x,a=0,b=1)=>Math.min(b,Math.max(a,x)),mix=(a,b,t)=>a+(b-a)*t,ease=t=>t*t*(3-2*t);
+
+/* shared with the 3D scene; the buttons work without it */
+const TOOLS=[['Languages',['TypeScript','JavaScript','Python','Java','C','C++','SQL']],['Frontend',['React','Next.js','React Native','Tailwind','Zustand','React Flow']],['Backend',['NestJS','Spring Boot','Node.js','Express','XState','BullMQ','Prisma']],['Data',['PostgreSQL','MongoDB','SQL Server','Redis','Power BI']],['Security and delivery',['Docker','GitHub Actions','Keycloak','JWT','Git']],['Testing',['Playwright','Jest','Vitest','JUnit','Mockito']]];
+const M={gate:[1,0,0],gateShake:[0,0,0],disc:[0,0,0],discShake:[0,0,0],orb:[]};
+const refuse=el=>{const c=el.closest('.card');c.classList.remove('no');c.getBoundingClientRect();c.classList.add('no')};
+
+if(T)try{(()=>{
+/* ---------- basics ---------- */
+const V=(x,y,z)=>new T.Vector3(x,y,z),C=c=>new T.Color(c);
+const R=new T.WebGLRenderer({canvas:$('#gl'),alpha:true,antialias:true,powerPreference:'high-performance'});
+R.shadowMap.enabled=true;R.shadowMap.type=T.PCFSoftShadowMap;
+const scene=new T.Scene(),cam=new T.PerspectiveCamera(34,1,1,3000);
+scene.fog=new T.Fog('#A65F70',50,150);
+const hemi=new T.HemisphereLight('#ffffff','#b08a90',1.9),sun=new T.DirectionalLight('#fff2dc',2.5);
+sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);Object.assign(sun.shadow.camera,{left:-48,right:48,top:48,bottom:-48,near:10,far:230});sun.shadow.bias=-.0006;sun.shadow.normalBias=.12;
+scene.add(hemi,sun,sun.target);
+const mat=(c,o={})=>new T.MeshStandardMaterial({color:c,roughness:.62,...o});
+const add=(g,m,p=scene,x=0,y=0,z=0)=>{const o=new T.Mesh(g,m);o.position.set(x,y,z);o.castShadow=o.receiveShadow=true;p.add(o);return o};
+const floor=new T.Mesh(new T.PlaneGeometry(1200,1200),new T.ShadowMaterial({opacity:.22}));floor.rotation.x=-Math.PI/2;floor.receiveShadow=true;scene.add(floor);
+let seed=7;const rnd=()=>(seed=(seed*16807)%2147483647)/2147483647,rr=(a,b)=>a+rnd()*(b-a);
+
+/* ---------- the track ---------- */
+const pts=[[-9,60.3,0],[-4,60,0],[2,59.7,0],[10,58.4,0],[20,54.5,3],[26.5,50.5,9],[28,48.4,18],[28,47.2,28],[28,46.2,38],[27,44.8,48],[20,42.6,56.5],[9,40.6,58],[-2,39.7,58],[-13,39,58],[-24,38.3,58],[-36,37.2,58],[-48,34.6,54.5],[-56,31,45],[-58.4,28,33]].map(p=>V(...p));
+const hx=-46,hz=20;for(let i=0;i<=12;i++){const a=Math.PI*(1+i/4);pts.push(V(hx+12.4*Math.cos(a),26-i*1.05,hz+12.4*Math.sin(a)))}
+pts.push(...[[-32,12.2,31],[-24,11.2,40],[-12,10.4,43],[0,9.7,41],[11,9,36.5],[21,8.2,29],[27,6.8,19],[27,5,9],[20,3.6,2],[11,2.9,0]].map(p=>V(...p)));
+const curve=new T.CatmullRomCurve3(pts,false,'centripetal');curve.arcLengthDivisions=1600;
+const L=curve.getLength(),N=900,S=[];
+for(let i=0;i<=N;i++){const u=i/N,p=curve.getPointAt(u),t=curve.getTangentAt(u),s=V(-t.z,0,t.x).normalize();S.push({p,t,s})}
+const near=(x,y,z)=>{let b=0,d=1e9;S.forEach((q,i)=>{const e=q.p.distanceToSquared(V(x,y,z));if(e<d){d=e;b=i}});return b/N};
+class Rail extends T.Curve{constructor(o,y,S,N){super();Object.assign(this,{o,y,S,N})}getPoint(u,v=new T.Vector3){const{S,N}=this,i=Math.min(N-1,Math.floor(u*N)),f=u*N-i,a=S[i],b=S[i+1];return v.copy(a.p).lerp(b.p,f).addScaledVector(a.s,this.o*(1-f)).addScaledVector(b.s,this.o*f).add(V(0,this.y,0))}}
+const cream=mat('#F7EEE5',{roughness:.4}),ink=mat('#4b2331',{roughness:.45});
+for(const o of[-.8,.8])add(new T.TubeGeometry(new Rail(o,-.85,S,N),1100,.2,8),cream);
+add(new T.TubeGeometry(new Rail(0,-1.55,S,N),1100,.26,8),ink);
+const tmp=new T.Object3D();
+const inst=(g,m,list,shadow=true)=>{const o=new T.InstancedMesh(g,m,list.length);list.forEach((e,i)=>{tmp.position.set(...e.p);tmp.rotation.set(...(e.r||[0,0,0]));tmp.scale.set(...e.s);if(e.look)tmp.lookAt(e.look);tmp.updateMatrix();o.setMatrixAt(i,tmp.matrix);if(e.c)o.setColorAt(i,C(e.c))});o.castShadow=o.receiveShadow=shadow;o.frustumCulled=false;scene.add(o);return o};
+const ties=[];for(let i=4;i<N;i+=4){const q=S[i];ties.push({p:[q.p.x,q.p.y-1.12,q.p.z],s:[2,.16,.34],look:V(q.p.x+q.t.x,q.p.y-1.12+q.t.y,q.p.z+q.t.z)})}
+inst(new T.BoxGeometry(1,1,1),cream,ties);
+const clear=(x,z,r,top,skip=-99)=>!S.some((q,i)=>Math.abs(i-skip)>14&&q.p.y-3<top&&Math.hypot(q.p.x-x,q.p.z-z)<r);
+const cyl=new T.CylinderGeometry(1,1,1,32),box=new T.BoxGeometry(1,1,1),cone=new T.ConeGeometry(1,1,32),ball=new T.SphereGeometry(1,32,20),ring=new T.TorusGeometry(1,.09,10,40);
+const poles=[];for(let i=14;i<N;i+=15){const q=S[i];if(clear(q.p.x,q.p.z,2.2,q.p.y-1.6,i))poles.push({p:[q.p.x,(q.p.y-1.6)/2,q.p.z],s:[.28,q.p.y-1.6,.28]})}
+inst(cyl,cream,poles);
+
+/* ---------- stops: where the ball and camera are ---------- */
+const mid=V(hx,20,hz);
+const X0=11,ST=[0,1,2,3].map(k=>V(X0+k*14,-32-k*7,0)),JC=V(78,-84,0),BC=V(126,-100,0),CC=V(180,-116,0);
+const jp=[];for(let i=0;i<=16;i++){const a=Math.PI*(1+i*3/16);jp.push(V(JC.x+12.6*Math.cos(a),JC.y+17.5-i*.95,JC.z+12.6*Math.sin(a)))}
+const jcurve=new T.CatmullRomCurve3(jp,false,'centripetal');
+const on=k=>ST[k].clone().add(V(0,.93,1.5)),jA=jp[0],jB=jp[16],bA=BC.clone().add(V(-22,7.2,0)),bB=BC.clone().add(V(22,7.2,0)),cA=CC.clone().add(V(-13,12.4,0)),cB=CC.clone().add(V(13,12.4,0)),bowl=curve.getPointAt(1);
+const arc=(a,b,h,t,o)=>{o.copy(a).lerp(b,t);o.y+=h*4*t*(1-t);return o};
+const K=[ // u or go(t) = where the ball is; at = fixed focus; o = camera offset; w = width that must fit
+ {u:near(-3,60,0),o:[17,5,38],sky:'#713B4B',f:[55,170],s:0},
+ {u:near(28,49,14),o:[23,9,38],l:4,sky:'#DDAEAD',f:[45,150],s:1},
+ {u:near(28,46,41),o:[21,8,35],l:4,sky:'#DDAEAD',f:[45,150],s:1},
+ {u:near(3,40,58),o:[-30,9,33],sky:'#A65F70',f:[45,140],s:2},
+ {u:near(-28,38,58),o:[-26,7,27],sky:'#A65F70',f:[45,140],s:2},
+ {u:near(-58,28,30),at:mid,o:[-30,9,42],sky:'#3b1a27',f:[45,135],s:3},
+ {u:near(-33.6,13.6,22),at:V(hx,17,hz),o:[-14,5,48],sky:'#3b1a27',f:[45,135],s:3},
+ {u:near(-20,11,42),o:[19,8,30],sky:'#ecd0ca',f:[50,150],s:4},
+ {u:near(18,8.5,31),o:[16,9,33],sky:'#ecd0ca',f:[50,150],s:4},
+ {u:1,o:[14,12,40],sky:'#DDAEAD',f:[50,150],s:5,go:(t,o)=>{const q=Math.min(1,t/.86);arc(bowl,on(0),t>.86?0:0,q*q,o);if(t>.86)o.y+=Math.sin((t-.86)/.14*Math.PI)*1.6;return o}},
+ {at:ST[0].clone().add(V(5,2,0)),o:[13,9,42],w:26,sky:'#713B4B',f:[55,150],s:5,go:(t,o)=>{const x=t*3,k=Math.min(2,Math.floor(x)),l=clamp((x-k-.3)/.7);return arc(on(k),on(k+1),6.5,l,o)}},
+ {at:ST[3].clone().add(V(-3,3,0)),o:[13,9,42],w:26,sky:'#713B4B',f:[55,150],s:5,go:(t,o)=>arc(on(3),jA,7,t,o)},
+ {at:JC.clone().add(V(0,8.5,0)),o:[-10,9,47],w:32,sky:'#A65F70',f:[60,150],s:6,go:(t,o)=>jcurve.getPointAt(t,o)},
+ {at:JC.clone().add(V(0,8.5,0)),o:[10,14,46],w:32,sky:'#A65F70',f:[60,150],s:6,go:(t,o)=>arc(jB,bA,12,t,o)},
+ {at:BC.clone(),o:[-16,5,66],w:50,sky:'#F7EEE5',f:[75,170],s:7,go:(t,o)=>arc(bA,bB,0,t,o)},
+ {at:BC.clone(),o:[15,6,66],w:50,sky:'#F7EEE5',f:[75,170],s:7,go:(t,o)=>arc(bB,cA,7,t,o)},
+ {at:CC.clone().add(V(0,2.5,0)),o:[-15,6,46],w:34,sky:'#DDAEAD',f:[60,150],s:8,go:(t,o)=>arc(cA,cB,0,t,o)},
+ {at:CC.clone().add(V(0,2.5,0)),o:[14,5,46],w:34,sky:'#DDAEAD',f:[60,150],s:8,go:(t,o)=>arc(cB,bowl,30,ease(t),o)},
+ {u:1,o:[30,18,70],sky:'#F7EEE5',f:[120,400],s:9},
+ {u:1,at:V(-13,31,24),o:[80,44,160],sky:'#F7EEE5',f:[260,700],far:1,s:9}];
+K.forEach(k=>k.sky=C(k.sky));
+const ballAt=(f,o)=>{const i=clamp(Math.floor(f),0,K.length-2),a=K[i],t=clamp(f-i);return a.go?a.go(t,o):curve.getPointAt(clamp(mix(a.u,K[i+1].u,t)),o)};
+/* sightlines: no monument may stand between the camera and the ball */
+const sights=[];for(let x=0;x<=18.3;x+=.12){if(x>9&&x<18)continue;const i=Math.floor(x)===9?8:Math.floor(x),a=K[i],b=K[i+1],t=ease(clamp(x-i)),p=curve.getPointAt(clamp(mix(a.u,b.u,x-i)));
+  const A=(a.at||p).clone(),B=(b.at||p).clone(),far=1.3,ca=A.clone().addScaledVector(V(...a.o),far),cb=B.clone().addScaledVector(V(...b.o),b.far?.3:far),c=ca.lerp(cb,t);
+  for(let q=.0;q<=1;q+=.06)sights.push([mix(p.x,c.x,q),mix(p.y,c.y,q),mix(p.z,c.z,q),mix(2.4,6,q)])}
+const blocks=(x,z,r,top)=>sights.some(q=>q[1]-q[3]*.8<top&&Math.hypot(q[0]-x,q[2]-z)<r+q[3]);
+
+/* ---------- a city of monuments, one hue per stop ---------- */
+const zones=[
+ {c:['#A65F70','#8a4a5c','#5a2c3a','#DDAEAD'],at:[-4,0],r:24,top:57,n:26},
+ {c:['#A65F70','#F7EEE5','#c98890','#713B4B'],at:[20,30],r:24,top:44,n:34},
+ {c:['#DDAEAD','#713B4B','#c98890','#F7EEE5'],at:[-14,50],r:24,top:35,n:34},
+ {c:['#713B4B','#5a2c3a','#8a4a5c','#4b2331'],at:[-50,20],r:27,top:25,n:30},
+ {c:['#F7EEE5','#A65F70','#c98890','#8a4a5c'],at:[2,24],r:23,top:15,n:30}];
+const I={cyl:[],box:[],cone:[],ball:[],ring:[],win:[]},placed=[];
+for(const z of zones){let made=0,tries=0;while(made<z.n&&tries++<2500){
+  const a=rr(0,6.28),d=Math.sqrt(rnd())*z.r,x=z.at[0]+d*Math.cos(a),y=z.at[1]+d*Math.sin(a),r=rr(1.5,3.9),h=z.top*rr(.98-.75*Math.min(1,tries/1500),.98);
+  if(Math.hypot(x-hx,y-hz)<11.5&&h>8||!clear(x,y,r+2.6,h+r)||blocks(x,y,r,h+r*2.4)||placed.some(p=>Math.hypot(p[0]-x,p[1]-y)<p[2]+r+.4))continue;
+  placed.push([x,y,r]);made++;const c=z.c[made%4],c2=z.c[(made+1)%4],k=Math.floor(rr(0,5)),w=z.c[(made+2)%4];
+  if(k===1){I.box.push({p:[x,h/2,y],s:[r*1.7,h,r*1.7],c});I.box.push({p:[x,h+.35,y],s:[r*2.05,.7,r*2.05],c:c2});
+    for(let q=0;q<3;q++)I.box.push({p:[x,h+1+q*1.1,y],s:[r*(1.4-q*.4),1.1,r*(1.4-q*.4)],c:q%2?c2:c})}
+  else{I.cyl.push({p:[x,h/2,y],s:[r,h,r],c});I.cyl.push({p:[x,h+.3,y],s:[r*1.18,.6,r*1.18],c:c2});
+    if(k===0)I.ball.push({p:[x,h+.6,y],s:[r,r,r],c:w});if(k===2)I.cone.push({p:[x,h+.6+r*1.2,y],s:[r,r*2.4,r],c:w});
+    if(k===3)I.ball.push({p:[x,h+.6+r*.7,y],s:[r*.7,r*.7,r*.7],c:'#F7EEE5'});
+    if(k===4){I.cyl.push({p:[x,h+1.6,y],s:[r*.7,2.6,r*.7],c:w});I.cyl.push({p:[x,h+3,y],s:[r*.95,.5,r*.95],c})}
+    for(let q=h-3;q>h-16&&q>1;q-=4.5)I.ring.push({p:[x,q,y],r:[Math.PI/2,0,0],s:[r,r,2.6],c:c2})}
+  for(let q=0;q<9;q++){const an=(Math.floor(rr(0,8))/8)*6.283,hh=h-rr(2,Math.min(20,h-2)),e=k===1?r*.86:r*.985;
+    const f=k===1?Math.round(an/1.571)*1.571:an;I.win.push({p:[x+Math.sin(f)*e,hh,y+Math.cos(f)*e],r:[0,f,0],s:[.55,1.15,.2],c:z===zones[3]?'#ffe0cf':z.c[2]})}
+}}
+const white=mat('#ffffff');
+for(const[k,g]of Object.entries({cyl,box,cone,ball,ring}))if(I[k].length)inst(g,white,I[k]);
+inst(new T.CapsuleGeometry(.5,.8,4,10),new T.MeshStandardMaterial({color:'#fff',roughness:.9}),I.win,false);
+
+/* ---------- signs ---------- */
+const signs=[];
+const sign=(txt,w,h,bg,fg)=>{const c=document.createElement('canvas');c.width=512;c.height=Math.round(512*h/w);const t=new T.CanvasTexture(c);t.colorSpace=T.SRGBColorSpace;t.anisotropy=8;
+  const draw=()=>{const g=c.getContext('2d');g.fillStyle=bg;g.fillRect(0,0,c.width,c.height);g.fillStyle=fg;g.textAlign='center';g.textBaseline='middle';let s=c.height*.86;do{g.font=`${s-=3}px Gloock,Georgia,serif`}while(g.measureText(txt).width>470);g.fillText(txt,256,c.height*.53);t.needsUpdate=true};
+  draw();signs.push(draw);return new T.MeshStandardMaterial({map:t,roughness:.6})};
+document.fonts?.load('40px Gloock').then(()=>signs.forEach(d=>d()));
+
+/* ---------- gates ---------- */
+const mkGate=(u,label,c1,c2)=>{const q=curve.getPointAt(u),t=curve.getTangentAt(u),g=new T.Group();g.position.copy(q);g.rotation.y=Math.atan2(t.x,t.z);scene.add(g);
+  const m=mat(c1),m2=mat(c2);
+  for(const s of[-1,1]){add(box,m,g,s*3.5,.6,0).scale.set(1.5,8.4,2.6);add(box,m2,g,s*3.5,-3.9,0).scale.set(2.3,.8,3.4);add(box,m2,g,s*3.5,4.9,0).scale.set(2,.5,3)}
+  const sh=new T.Shape();sh.absarc(0,0,4.25,0,Math.PI);sh.lineTo(-2.75,0);sh.absarc(0,0,2.75,Math.PI,0,true);
+  add(new T.ExtrudeGeometry(sh,{depth:2.6,bevelEnabled:false,curveSegments:28}),m,g,0,5.1,-1.3);
+  add(box,m,g,0,-4.6,0).scale.set(9.4,.7,3.6);
+  if(label){add(box,m2,g,0,10.9,0).scale.set(8.6,2.6,.9);const s=sign(label,8,2,'#F7EEE5','#4b2331');for(const f of[1,-1]){const o=add(new T.PlaneGeometry(8,2),s,g,0,10.9,f*.47);if(f<0)o.rotation.y=Math.PI}}
+  const bars=new T.Group();g.add(bars);for(let i=-2;i<=2;i++){add(cyl,ink,bars,i*1.02,2.2,0).scale.set(.17,7.4-Math.abs(i)*.5,.17);add(cone,ink,bars,i*1.02,-1.7+Math.abs(i)*.25,0).scale.set(.3,-.7,.3)}
+  for(const y of[.4,2.8,5])add(box,ink,bars,0,y,0).scale.set(5.2,.3,.3);
+  return{u,g,bars,o:0}};
+const g0=mkGate(near(3,59.6,0),'','#F7EEE5','#DDAEAD');
+const gates=[near(28,48,19),near(28,47,29),near(28,46,39)].map((u,i)=>mkGate(u,['PENDING','ACTIVE','CANCELLED'][i],'#F7EEE5','#A65F70'));
+
+/* start tower with gears */
+add(cyl,mat('#A65F70'),scene,-5,28.6,0).scale.set(6.6,57.2,6.6);add(cyl,cream,scene,-5,57.5,0).scale.set(7.6,.9,7.6);
+for(let y=8;y<56;y+=6)add(ring,mat('#DDAEAD'),scene,-5,y,0).rotation.x=Math.PI/2,scene.children.at(-1).scale.set(6.6,6.6,4);
+const gear=(r,n,c,x,y,z)=>{const s=new T.Shape();for(let i=0;i<n*4;i++){const a=i/(n*4)*6.2832,k=i%4<2?r:r*.84;s[i?'lineTo':'moveTo'](Math.cos(a)*k,Math.sin(a)*k)}
+  for(let i=0;i<5;i++){const a=i/5*6.2832,h=new T.Path();h.absarc(Math.cos(a)*r*.5,Math.sin(a)*r*.5,r*.17,0,6.2832,true);s.holes.push(h)}
+  const o=new T.Group();o.position.set(x,y,z);add(new T.ExtrudeGeometry(s,{depth:1.2,bevelEnabled:true,bevelSize:.12,bevelThickness:.12,bevelSegments:1}),mat(c),o);add(cyl,ink,o,0,0,.6).scale.set(r*.13,2.2,r*.13);o.children[1].rotation.x=Math.PI/2;scene.add(o);return o};
+const gears=[gear(8,18,'#DDAEAD',9,64,-9),gear(4.6,10,'#F7EEE5',20,57.6,-9),gear(5.4,12,'#A65F70',-7,69.5,-11)];
+
+/* ---------- discs ---------- */
+const slot=new T.Shape();{const r=9,w=2.3,a=Math.asin(w/r);slot.absarc(0,0,r,Math.PI/2+a,Math.PI/2-a+Math.PI*2,false);slot.lineTo(w,4.4);slot.absarc(0,4.4,w,0,Math.PI,true)}
+{const holes=5;for(let i=1;i<=holes;i++){const a=Math.PI/2+i/(holes+1)*6.2832,h=new T.Path();h.absarc(Math.cos(a)*6.6,Math.sin(a)*6.6,.95,0,6.2832,true);slot.holes.push(h)}}
+const off=[2.1,-2.5,1.6];
+const discs=[-3,-14,-25].map((x,i)=>{const u=near(x,39,58),q=curve.getPointAt(u),g=new T.Group();g.position.set(q.x,q.y-5.6,q.z);g.rotation.y=-Math.PI/2;scene.add(g);
+  const d=new T.Group();g.add(d);add(new T.ExtrudeGeometry(slot,{depth:1.6,bevelEnabled:true,bevelSize:.15,bevelThickness:.15,bevelSegments:2,curveSegments:60}),mat(['#DDAEAD','#713B4B','#F7EEE5'][i]),d,0,0,-.8);
+  const hub=add(cyl,ink,g);hub.scale.set(3.1,2.6,3.1);hub.rotation.x=Math.PI/2;
+  const s=sign(['MANAGER','HR','IT'][i],2,.9,'#4b2331','#F7EEE5');for(const f of[1,-1]){const o=add(new T.PlaneGeometry(4.6,2.07),s,g,0,0,f*1.33);if(f<0)o.rotation.y=Math.PI}
+  const post=add(cyl,ink,g,0,-(q.y-5.6)/2,0);post.scale.set(.9,q.y-5.6,.9);post.position.z=0;post.visible=true;post.scale.x=.7;post.scale.z=.7;
+  return{u,d,a:off[i],off:off[i]}});
+
+/* ---------- skills in the helix ---------- */
+const names=['React','TypeScript','XState','NestJS','Docker','Python','Java','PostgreSQL','Keycloak'];
+const op=[[0,27.5,0,1.5],[-4.5,24,2,1.3],[4.4,23,-1.5,1.4],[0,20.5,4.6,1.5],[-3.4,18,-3.6,1.2],[4.6,17,3.4,1.2],[-4.8,14,2.4,1.3],[1,13,-3,1.4],[1.5,9.4,2.4,1.2]].map(([x,y,z,r])=>[V(hx+x,y,hz+z),r]);
+const orbs=op.map(([p,r],i)=>{const m=new T.MeshStandardMaterial({color:'#713B4B',emissive:'#ffc4ab',emissiveIntensity:1,roughness:.35}),o=add(ball,m);o.position.copy(p);o.scale.setScalar(r);
+  const g=new T.Mesh(ball,new T.MeshBasicMaterial({color:'#ffd2bf',transparent:true,opacity:.2,depthWrite:false,blending:T.AdditiveBlending,fog:false}));g.position.copy(p);g.scale.setScalar(r*1.55);scene.add(g);M.orb[i]=1;return{m,g,r,e:1}});
+for(const[a,b]of[[0,1],[0,2],[1,3],[2,3],[1,4],[3,5],[4,6],[4,7],[5,7],[6,8],[7,8]]){const p=op[a][0],q=op[b][0],o=add(cyl,mat('#c98890'));o.position.copy(p).lerp(q,.5);o.scale.set(.13,p.distanceTo(q),.13);o.quaternion.setFromUnitVectors(V(0,1,0),q.clone().sub(p).normalize())}
+const glow=new T.PointLight('#ffc9b0',0,60,1.1);glow.position.set(hx,20,hz);scene.add(glow);
+
+/* ---------- dominoes ---------- */
+const dA=near(-20,11,42),dB=near(20,8.3,30),DN=17,shelf=[];
+const doms=Array.from({length:DN},(_,i)=>{const u=mix(dA,dB,i/(DN-1)),q=S[Math.round(u*N)],g=new T.Group();
+  const side=q.p.clone().addScaledVector(q.s,-4.2);g.position.set(side.x,q.p.y-1.4,side.z);g.rotation.y=Math.atan2(q.t.x,q.t.z);const pv=new T.Group();g.add(pv);
+  add(box,mat(['#A65F70','#F7EEE5','#DDAEAD','#c98890','#713B4B'][i%5]),pv,0,3.1,0).scale.set(3.5,6.2,.75);
+  for(const y of[1.7,4.5])for(const f of[1,-1]){const d=add(cyl,i%5==1?ink:cream,pv,0,y,f*.38);d.scale.set(.5,.06,.5);d.rotation.x=Math.PI/2}add(box,ink,pv,0,3.1,0).scale.set(2.8,.14,.8);
+  scene.add(g);shelf.push({p:[side.x,q.p.y-1.75,side.z],s:[4.6,.7,3.4],look:V(side.x+q.t.x,q.p.y-1.75+q.t.y,side.z+q.t.z)});
+  if(i%3==1&&clear(side.x,side.z,1.8,q.p.y-2))shelf.push({p:[side.x,(q.p.y-2)/2,side.z],s:[.8,q.p.y-2,.8]});
+  return{u,pv}});
+inst(box,mat('#A65F70'),shelf);
+
+/* finish bowl */
+{const pr=[[0,0],[5.2,0],[5.4,.6],[3,1],[2.6,1.5],[4.6,2.2],[6,3.6],[5.5,3.7],[4.2,2.6],[0,1.75]].map(p=>new T.Vector2(...p));add(new T.LatheGeometry(pr,60),mat('#A65F70',{side:T.DoubleSide,roughness:.35}),scene,7.4,0,0)}
+
+/* ---------- the ball ---------- */
+const bc=document.createElement('canvas');bc.width=512;bc.height=256;{const g=bc.getContext('2d');g.fillStyle='#fffaf0';g.fillRect(0,0,512,256);g.fillStyle='#4b2331';g.fillRect(0,98,512,60);g.fillStyle='#fffaf0';for(let i=0;i<8;i++){g.beginPath();g.arc(32+i*64,128,13,0,7);g.fill()}g.fillStyle='#A65F70';g.fillRect(0,0,512,38);g.fillRect(0,218,512,38)}
+const bt=new T.CanvasTexture(bc);bt.colorSpace=T.SRGBColorSpace;
+const marble=add(ball,new T.MeshPhysicalMaterial({map:bt,roughness:.22,clearcoat:1,clearcoatRoughness:.08}));marble.scale.setScalar(1.25);
+
+/* ================= below the floor ================= */
+const up=new T.Group();scene.children.filter(o=>!o.isLight||o===glow).forEach(o=>{if(o!==marble)up.add(o)});scene.add(up);
+const low=new T.Group();scene.add(low);
+const wine=mat('#713B4B'),rose=mat('#A65F70'),blush=mat('#DDAEAD'),deep=mat('#4b2331');
+/* background columns, rising out of the fog */
+{const c=[[],[],[]],pal=x=>x<62?['#8a4a5c','#A65F70','#5a2c3a']:x<102?['#713B4B','#c98890','#DDAEAD']:x<152?['#DDAEAD','#c98890','#A65F70']:['#A65F70','#F7EEE5','#c98890'];
+for(let i=0;i<120;i++){const x=rr(-25,215),z=rr(-62,-17),r=rr(2,5),line=x<60?-30-(x-11)*.5:x<100?-72:x<150?-96:-108,h=line+rr(-16,16)-z*.12,q=pal(x);
+  if(c[0].some(e=>Math.hypot(e.p[0]-x,e.p[2]-z)<e.s[0]+r+.5))continue;
+  c[0].push({p:[x,h-60,z],s:[r,120,r],c:q[i%3]});c[0].push({p:[x,h+.3,z],s:[r*1.16,.7,r*1.16],c:q[(i+1)%3]});
+  (i%2?c[1]:c[2]).push(i%2?{p:[x,h+.5,z],s:[r*.9,r*.9,r*.9],c:q[(i+2)%3]}:{p:[x,h+r,z],s:[r*.95,r*2,r*.95],c:q[(i+2)%3]})}
+low.add(inst(cyl,white,c[0]),inst(ball,white,c[1]),inst(cone,white,c[2]))}
+
+/* the four steps: each one sinks under the ball and its monument grows */
+const steps=ST.map((p,k)=>{const g=new T.Group();g.position.copy(p);low.add(g);const m=[rose,blush,rose,blush][k];
+  add(box,m,g,0,-40,0).scale.set(12.4,80,10);add(box,cream,g,0,-.4,0).scale.set(13,.8,10.6);
+  add(new T.PlaneGeometry(11,3),sign(['Bac 2023','ISIMM 2023','WeDATA 2025','Billcom 2026'][k],11,3,k%2?'#DDAEAD':'#A65F70',k%2?'#713B4B':'#F7EEE5'),g,0,-3.4,5.03);
+  const t=new T.Group();t.position.set(0,0,-2.6);g.add(t);
+  if(k===0){add(cone,blush,t,-3.6,2.6,0).scale.set(1.7,5.2,1.7);add(ball,cream,t,0,1.6,0).scale.setScalar(1.6);const b=add(box,rose,t,3.6,1.6,0);b.scale.setScalar(2.8);b.rotation.y=.5}
+  if(k===1){for(const x of[-3.9,-1.3,1.3,3.9])add(cyl,cream,t,x,2.7,0).scale.set(.6,5.4,.6);add(box,rose,t,0,5.8,0).scale.set(10,.9,2.6);const s=new T.Shape();s.moveTo(-5,0);s.lineTo(5,0);s.lineTo(0,2.6);add(new T.ExtrudeGeometry(s,{depth:2.4,bevelEnabled:false}),cream,t,0,6.25,-1.2)}
+  if(k===2)[2.4,4,3.2,6,8].forEach((h,i)=>add(box,[blush,cream][i%2],t,-4+i*2,h/2,0).scale.set(1.5,h,1.5));
+  if(k===3){[-3.4,0,3.4].forEach((x,i)=>{const s=add(box,i===1?cream:rose,t,x,3.4-(i!==1)*.5,i===1?.5:-.4);s.scale.set(4.2,i===1?6.8:5.6,.35);s.rotation.z=(i-1)*-.12});for(const y of[5.4,4.4,3.4])add(box,rose,t,0,y,.75).scale.set(2.8,.3,.1);add(cyl,wine,t,1,1.7,.75).rotation.x=Math.PI/2;t.children.at(-1).scale.set(.75,.15,.75)}
+  return{g,t,y:p.y,o:0}});
+
+/* the jar */
+{const n=260,JS=[];for(let i=0;i<=n;i++){const p=jcurve.getPointAt(i/n),t=jcurve.getTangentAt(i/n);JS.push({p,t,s:V(-t.z,0,t.x).normalize()})}
+for(const o of[-.8,.8])add(new T.TubeGeometry(new Rail(o,-.85,JS,n),420,.2,8),cream,low);add(new T.TubeGeometry(new Rail(0,-1.55,JS,n),420,.26,8),deep,low);
+for(let i=0;i<n;i+=22){const q=JS[i].p;add(cyl,cream,low,q.x,q.y-41.6,q.z).scale.set(.24,80,.24)}
+low.add(inst(new T.BoxGeometry(1,1,1),cream,JS.filter((q,i)=>i%4===0).map(q=>({p:[q.p.x,q.p.y-1.12,q.p.z],s:[2,.16,.34],look:V(q.p.x+q.t.x,q.p.y-1.12+q.t.y,q.p.z+q.t.z)}))))}
+add(cyl,blush,low,JC.x,JC.y-41,JC.z).scale.set(10.4,80,10.4);add(cyl,cream,low,JC.x,JC.y-.5,JC.z).scale.set(11,1,11);
+const glass=new T.Mesh(new T.CylinderGeometry(9.6,9.6,17,56,1,true),new T.MeshStandardMaterial({color:'#fff',transparent:true,opacity:.2,roughness:.1,side:T.DoubleSide,depthWrite:false}));glass.position.copy(JC).y+=8.5;low.add(glass);
+{const o=add(new T.TorusGeometry(9.6,.35,12,64),cream,low,JC.x,JC.y+17,JC.z);o.rotation.x=Math.PI/2}
+const BR=2.02,TB=TOOLS.flatMap(([,l],c)=>l.map((n,j)=>({n,c,j}))).map((b,i)=>{const c=document.createElement('canvas');c.width=512;c.height=256;const bg=['#F7EEE5','#DDAEAD','#713B4B','#4b2331','#F7EEE5','#DDAEAD'][b.c],fg=b.c===2||b.c===3?'#F7EEE5':'#713B4B',t=new T.CanvasTexture(c);t.colorSpace=T.SRGBColorSpace;t.anisotropy=8;
+  const draw=()=>{const g=c.getContext('2d');g.fillStyle=bg;g.fillRect(0,0,512,256);g.fillStyle=fg;g.textAlign='center';g.textBaseline='middle';let s=54;do{g.font=`${s-=2}px Gloock,Georgia,serif`}while(g.measureText(b.n).width>150);g.fillText(b.n,128,132);t.needsUpdate=true};draw();signs.push(draw);
+  const m=add(ball,new T.MeshStandardMaterial({map:t,roughness:.4}),low);m.scale.setScalar(BR);const a=i*2.4,q=(i%5)*1.4+1;
+  return{...b,m,p:V(Math.cos(a)*q,3+i*1.1%14,Math.sin(a)*q),v:V()}});
+const ptr={x:9,y:9,m:0};addEventListener('pointermove',e=>{ptr.x=e.clientX/innerWidth*2-1;ptr.y=1-e.clientY/innerHeight*2;ptr.m=1});
+const ray=V(),dv=V();
+function jar(dt){const h=Math.min(dt,.033)/2;let hit=0;
+  if(ptr.m>.05){ray.set(ptr.x,ptr.y,.5).unproject(cam).sub(cam.position);const k=(JC.z+5-cam.position.z)/ray.z;ray.multiplyScalar(k).add(cam.position).sub(JC);hit=1;ptr.m*=.93}
+  if(M.shakeJar){M.shakeJar=0;TB.forEach(b=>b.v.add(dv.set(Math.random()*36-18,14+Math.random()*26,Math.random()*36-18)))}
+  for(let n=0;n<2;n++){for(const b of TB){
+      if(b.c===M.kind){dv.set((b.j%3-1)*4.7,14.4-Math.floor(b.j/3)*4.4,5).sub(b.p);b.v.addScaledVector(dv,h*70).multiplyScalar(1-h*9)}
+      else{b.v.y-=34*h;b.v.multiplyScalar(1-h*.8)}
+      if(hit){dv.copy(b.p).sub(ray);const d=dv.length();if(d<4.6)b.v.addScaledVector(dv,h*130*ptr.m*(4.6-d)/(d+.1))}
+      b.p.addScaledVector(b.v,h)}
+    for(let q=0;q<3;q++){for(let i=0;i<TB.length;i++)for(let j=i+1;j<TB.length;j++){const a=TB[i],b=TB[j];dv.copy(b.p).sub(a.p);const d=dv.length();if(d<BR*2&&d>1e-4){dv.multiplyScalar(1/d);const o=(BR*2-d)/2,w=a.c===M.kind?.25:b.c===M.kind?1.75:1;a.p.addScaledVector(dv,-o*w);b.p.addScaledVector(dv,o*(2-w));const e=b.v.dot(dv)-a.v.dot(dv);if(e<0){a.v.addScaledVector(dv,e*.6);b.v.addScaledVector(dv,-e*.6)}}}
+      for(const b of TB){const d=Math.hypot(b.p.x,b.p.z),m=9.4-BR;if(d>m){const x=b.p.x/d,z=b.p.z/d,e=b.v.x*x+b.v.z*z;b.p.x=x*m;b.p.z=z*m;if(e>0){b.v.x-=x*e*1.3;b.v.z-=z*e*1.3}}if(b.p.y<BR){b.p.y=BR;if(b.v.y<0)b.v.y*=-.3}if(b.p.y>19){b.p.y=19;b.v.y=Math.min(0,b.v.y)}}}}
+  for(const b of TB){b.m.position.copy(JC).add(b.p);b.m.quaternion.copy(cam.quaternion);b.m.rotateZ(clamp(b.v.x*-.03,-.5,.5))}}
+if(1){const k=cam.position.clone();cam.position.set(0,0,60);for(let i=0;i<150;i++)jar(.033);cam.position.copy(k)}
+
+/* the turning board: eight four-sided prisms, one language per side */
+const words=[['مرحبا','#713B4B','#F7EEE5'],['Bonjour','#DDAEAD','#713B4B'],['Hello','#A65F70','#F7EEE5'],['Merhaba','#4b2331','#DDAEAD']].map(([w,bg,fg])=>{const c=document.createElement('canvas');c.width=2048;c.height=512;const t=new T.CanvasTexture(c);t.colorSpace=T.SRGBColorSpace;t.anisotropy=8;
+  const draw=()=>{const g=c.getContext('2d');g.fillStyle=bg;g.fillRect(0,0,2048,512);g.fillStyle=fg;g.textAlign='center';g.textBaseline='middle';g.font=`${w==='Merhaba'||w==='Bonjour'?400:450}px Gloock,"Noto Naskh Arabic",Georgia,serif`;g.fillText(w,1024,270);t.needsUpdate=true};draw();signs.push(draw);return new T.MeshStandardMaterial({map:t,roughness:.55})});
+const prisms=Array.from({length:8},(_,i)=>{const g=new T.BoxGeometry(5.1,10.4,5.1),uv=g.attributes.uv;for(let v=0;v<24;v++)uv.setX(v,(i+uv.getX(v))/8);
+  return add(g,[words[1],words[3],cream,cream,words[0],words[2]],low,BC.x-18.2+i*5.2,BC.y-.4,0)});
+add(box,wine,low,BC.x,BC.y+5.6,0).scale.set(46,.7,2.4);add(box,wine,low,BC.x,BC.y-6.4,0).scale.set(46,.9,6);
+for(const x of[-22.4,22.4]){add(box,rose,low,BC.x+x,BC.y-.4,0).scale.set(1.6,12.6,6);add(cyl,rose,low,BC.x+x*.8,BC.y-46,0).scale.set(1.4,80,1.4)}
+for(let i=0;i<8;i++)add(cyl,blush,low,BC.x-18.2+i*5.2,BC.y-7.2,0).scale.set(1.5,.8,1.5);
+
+/* the cradle */
+{const y=CC.y+11;for(const z of[-5,5]){add(box,wine,low,CC.x,y,z).scale.set(29,.8,.8);for(const x of[-14,14])add(box,wine,low,CC.x+x,CC.y+1.4,z).scale.set(.9,19,.9)}
+add(box,cream,low,CC.x,y,0).scale.set(30,.8,2.6);for(const x of[-14,14])add(box,wine,low,CC.x+x,y,0).scale.set(1,1,10);
+add(box,wine,low,CC.x,CC.y-8.4,0).scale.set(34,1.4,14);add(box,rose,low,CC.x,CC.y-49,0).scale.set(27,80,11)}
+const bobs=['SOS','ARSII','Clubs','Scouts'].map((n,i)=>{const g=new T.Group();g.position.set(CC.x-7.8+i*5.2,CC.y+10.6,0);low.add(g);
+  for(const s of[-1,1]){const w=add(cyl,cream,g,0,-6,s*2.4);w.scale.set(.09,12.9,.09);w.rotation.x=s*.39}
+  const m=add(ball,new T.MeshPhysicalMaterial({color:['#713B4B','#F7EEE5','#A65F70','#713B4B'][i],roughness:.25,clearcoat:1}),g,0,-12.4,0);m.scale.setScalar(2.58);
+  const c=document.createElement('canvas');c.width=512;c.height=256;const t=new T.CanvasTexture(c);t.colorSpace=T.SRGBColorSpace;const draw=()=>{const q=c.getContext('2d');q.fillStyle=['#713B4B','#F7EEE5','#A65F70','#713B4B'][i];q.fillRect(0,0,512,256);q.fillStyle=i===1?'#713B4B':'#F7EEE5';q.textAlign='center';q.textBaseline='middle';q.font='48px Gloock,Georgia,serif';for(const x of[128,384])q.fillText(n,x,132);t.needsUpdate=true};draw();signs.push(draw);m.material.map=t;m.material.color.set('#fff');
+  return g});
+let amp=.62,swing=0;M.push=()=>amp=1.05;
+
+let map=[];
+const measure=()=>{const vh=innerHeight,top=e=>e.getBoundingClientRect().top+scrollY,q=[[0,K[0]]];let n=1;
+  ['contracthub','epochflow','skillpulse','more','road','jar','board','cradle','end'].forEach(id=>{const e=$('#'+id),t=top(e);if(id==='road')q.push([t-vh*.55,K[n++]]);q.push([t-vh*.02,K[n++]],[t+e.offsetHeight-vh,K[n++]])});map=q};
+const locate=y=>{let i=0;while(i<map.length-2&&y>map[i+1][0])i++;const[a,A]=map[i],[b,B]=map[i+1],t=clamp((y-a)/(b-a));return{f:i+t}};
+let W,H,asp,pr=1,fr=0,ft=0;
+const size=()=>{W=innerWidth;H=innerHeight;asp=W/H;R.setPixelRatio(pr=Math.min(devicePixelRatio,W>1500?1.25:1.6));R.setSize(W,H,false);cam.aspect=asp;measure()};
+size();addEventListener('resize',size);new ResizeObserver(measure).observe(document.body);
+
+let stop=-1,now=locate(scrollY),f=now.f,u=0,last=0,spin=0,shake=0,time=0,done=0;
+const P=V(),Q=V(),P2=V(),Q2=V(),pos=V(),tgt=V(),prev=ballAt(f,V()),axis=V(),q4=new T.Quaternion(),sky=C('#000'),bp=V();
+const keyCam=(k,b,p,q)=>{q.copy(k.at||b);const len=Math.hypot(...k.o),s=k.far?Math.max(1,1.55/asp):k.w?Math.max(1,k.w/(2*len*.3057*asp*(W>700?.56:.98))):Math.max(1,Math.min(1.45,1.15/asp));k.z=len*(s-1);p.set(...k.o).multiplyScalar(s).add(q);if(!k.at)q.y+=k.l||.8};
+const uOf=x=>{const i=clamp(Math.floor(x),0,K.length-2);return x>=9?1:mix(K[i].u,K[i+1].u,clamp(x-i))};
+M.shake=()=>shake=1;
+function frame(t){
+  const dt=Math.min(.05,(t-last)/1000||.016);last=t;if(scrollY>map.at(-1)[0]+H*1.1)return;
+  time+=calm?0:dt;
+  now=locate(scrollY);const e=calm?1:1-Math.exp(-dt*4.2);f+=(now.f-f)*e;if(Math.abs(now.f-f)<1e-5)f=now.f;u=uOf(f);
+  ballAt(f,bp);const hold=f<.02&&!calm?Math.sin(time*2.4)*.35:0;bp.x+=hold;bp.y+=.32;
+  axis.copy(bp).sub(prev);const d=axis.length();if(d>1e-4&&d<30){axis.set(axis.z,0,-axis.x).normalize();q4.setFromAxisAngle(axis,d/1.25);marble.quaternion.premultiply(q4)}prev.copy(bp);marble.position.copy(bp);
+
+  const i=clamp(Math.floor(f),0,K.length-2),s=ease(clamp(f-i)),a=K[i],b=K[i+1];
+  keyCam(a,bp,P,Q);keyCam(b,bp,P2,Q2);pos.copy(P).lerp(P2,s);tgt.copy(Q).lerp(Q2,s);
+  if(!calm){pos.x+=Math.sin(time*.5)*.5;pos.y+=Math.sin(time*.37)*.4}
+  shake*=.88;if(shake>.02&&!calm)pos.x+=Math.sin(t*.09)*shake*.6;
+  cam.position.copy(pos);cam.lookAt(tgt);
+  const wide=W>700;cam.setViewOffset(W,H,wide?-W*(f<.5?.2:mix(.16,.205,clamp(f-9)*clamp(18-f))):0,wide?0:H*(f<.5?-.02:.2),W,H);
+  sky.copy(a.sky).lerp(b.sky,s);document.body.style.backgroundColor='#'+sky.getHexString();scene.fog.color.copy(sky);scene.fog.near=mix(a.f[0]+a.z,b.f[0]+b.z,s);scene.fog.far=mix(a.f[1]+a.z,b.f[1]+b.z*1.6,s);
+  const night=clamp(1-Math.abs(f-5.5)/1.1)*1;const n=ease(clamp(night*1.8));hemi.intensity=mix(1.9,.95,n);sun.intensity=mix(2.5,.8,n);glow.intensity=n*orbs.reduce((x,o)=>x+o.e,0)*26;
+  const c=f>18?V(-12,20,26):f>9.7&&f<17?tgt:bp,r=f>18?72:46;sun.target.position.copy(c);sun.position.set(c.x+34,c.y+78,c.z+44);
+  if(sun.shadow.camera.right!==r){Object.assign(sun.shadow.camera,{left:-r,right:r,top:r,bottom:-r});sun.shadow.camera.updateProjectionMatrix()}
+
+  const lift=(g,open,sh=0)=>{g.o+=(open-g.o)*(calm?1:1-Math.exp(-dt*7));g.bars.position.y=g.o*6.4;g.bars.position.x=Math.sin(t*.06)*sh*.4};
+  lift(g0,f>.03?1:0,f<.02?Math.max(0,Math.sin(time*2.4)-.8)*2:0);
+  gates.forEach((g,i)=>{lift(g,M.gate[i]||u>g.u-6/L?1:0,M.gateShake[i]);M.gateShake[i]*=.93});
+  discs.forEach((g,i)=>{const o=M.disc[i]||u>g.u-13/L;g.a+=((o?0:g.off)-g.a)*(calm?1:1-Math.exp(-dt*3.4));g.d.rotation.z=g.a+Math.sin(t*.05)*M.discShake[i]*.12;M.discShake[i]*=.93});
+  orbs.forEach((o,i)=>{o.e+=(M.orb[i]-o.e)*.06;o.m.emissiveIntensity=.03+o.e*(.95+Math.sin(time*2+i)*.08);o.g.material.opacity=o.e*.22*n;o.g.scale.setScalar(o.r*(1.35+o.e*.3))});
+  doms.forEach((g,i)=>{const w=clamp((u-g.u)*L/4.5+.15);g.pv.rotation.x=w*w*(i===DN-1?1.5:1.12)});
+  spin+=dt*(calm?0:.25)+d*.05;gears[0].rotation.z=spin;gears[1].rotation.z=-spin*1.8+.17;gears[2].rotation.z=-spin*1.48;
+  const st=K[Math.round(clamp(f,0,K.length-1))].s;if(st!==stop){stop=st;$$('#dots a').forEach((x,i)=>x.classList.toggle('on',i===st))}
+  up.visible=f<9.75||f>17.15;low.visible=f>9.05&&f<17.75;
+  if(low.visible){const E=k=>calm?1:1-Math.exp(-dt*k);
+    const x=clamp((f-10)*3,0,3),k=f<9.85?-1:Math.min(3,Math.floor(x+.12));M.step?.(Math.max(0,k));
+    steps.forEach((s,i)=>{s.o+=((i<=k?1:0)-s.o)*E(5);s.g.position.y=s.y-(i===k?.35:0)*s.o;s.t.scale.y=Math.max(.02,s.o*(1+Math.sin(s.o*Math.PI)*.18))});
+    if(f>11.2&&f<13.8)jar(calm?.016:dt);
+    const w=clamp(f-14,0,1)*3;prisms.forEach((p,i)=>{let a=0;for(let n=0;n<3;n++)a+=ease(clamp((w-n-.15)*2.2-i*.13));p.rotation.y=-a*Math.PI/2});M.lang?.(Math.min(3,Math.floor(w+.45)));
+    if(f>15&&!calm){swing+=dt*2.5;amp+=(.5-amp)*dt*.12;const q=Math.sin(swing)*amp;bobs[0].rotation.z=Math.min(0,-q);bobs[3].rotation.z=Math.max(0,-q)}else if(calm)bobs[0].rotation.z=-.5}
+  R.render(scene,cam);
+  if(++fr%45===0){const a=(t-ft)/45;ft=t;if(a>30&&a<400){if(pr>.8)R.setPixelRatio(pr=Math.max(.75,pr-.3)),R.setSize(W,H,false);else sun.castShadow=false}}}
+R.setAnimationLoop(frame);
+})()}catch(e){console.warn(e);$('#gl').remove()}
+
+/* ---------- the rules ---------- */
+$('#qopen').onclick=()=>$('#quick').showModal();$('#qt').textContent=TOOLS.flatMap(t=>t[1]).join(', ')+'.';
+const slide=(id,t)=>{const e=$(id);scrollTo({top:e.getBoundingClientRect().top+scrollY+t*(e.offsetHeight-innerHeight),behavior:calm?'auto':'smooth'})};
+{const D=[['Baccalaureate in mathematics','2023. Highest honours, Mention Très Bien.'],['ISIMM, Monastir','Since 2023. Engineering degree in computer science, software engineering, now in my second year.'],['WeDATA Consult, Sousse','July 2025, data analyst intern. I cleaned and analysed the data, then built a business intelligence solution with Power BI and SQL Server.'],['Billcom Consulting, Sousse','August 2026, full-stack software engineer intern. I designed and built ContractHub, wrote its unit tests, and added a client portal on my own initiative.']];
+let c=-1;M.step=k=>{if(k===c)return;c=k;$('#rt').innerHTML=`<h3 style="font-size:25px;line-height:1.15;margin-bottom:8px">${D[k][0]}</h3><p>${D[k][1]}</p>`;$$('#rb button').forEach((b,i)=>b.classList.toggle('on',i===k))};M.step(0);
+$('#rb').onclick=e=>{const k=e.target.dataset.k;if(k!=null){if(!T)M.step(+k);slide('#road',+k/3)}}}
+{$('#jb').innerHTML=TOOLS.map((t,i)=>`<button data-k="${i}">${t[0]}</button>`).join('')+'<button data-k="x">Shake</button>';
+$('#jb').onclick=e=>{const k=e.target.dataset.k;if(k==null)return;if(k==='x'){M.kind=null;M.shakeJar=1;$('#jo').textContent='All mixed up again.'}else{M.kind=+k;$('#jo').textContent=TOOLS[k][1].join(', ')+'.'}$$('#jb button').forEach(b=>b.classList.toggle('on',b.dataset.k===String(M.kind)))}}
+{let c=-1;M.lang=k=>{if(k===c)return;c=k;$$('#lb button').forEach((b,i)=>b.classList.toggle('on',i===k))};M.lang(0);$('#lb').onclick=e=>{const k=e.target.dataset.k;if(k!=null)slide('#board',+k/3)}}
+$('#push').onclick=()=>M.push?.();
+{const S=['pending','active','cancelled'];let s=0;const b=$$('#cb button'),o=$('#co');
+const draw=()=>b.forEach((x,i)=>x.classList.toggle('on',i===s));draw();
+$('#cb').onclick=e=>{const t=e.target.dataset.s;if(t==null)return;const k=+t;
+  if(k===s)o.textContent=`It is already ${S[s]}.`;
+  else if(k===s+1){s=k;M.gate[k]=1;o.textContent=k===2?'Accepted: cancelled. That one is final, so there is no way back.':'Accepted: the contract is active and its gate lifts.'}
+  else{M.gateShake[k]=1;M.shake?.();refuse(o);o.textContent=`Refused. ${S[s][0].toUpperCase()+S[s].slice(1)} can’t become ${S[k]}.`}draw()}}
+{const N=['Manager','HR','IT'];let i=0;const o=$('#eo');
+$('#eb').onclick=e=>{const t=e.target.dataset.r;if(t==null)return;const k=+t;
+  if(i===3||k<i)o.textContent=i===3?'All three discs are lined up. The new hire is in.':`${N[k]} has already signed off.`;
+  else if(k===i){M.disc[k]=1;e.target.classList.add('on');i++;o.textContent=i===3?'IT sets up the account. The path is clear.':`${N[k]} turns their disc into line. Two eyes on it, one more step.`.replace('Two eyes on it, one more step.',i===1?'Two to go.':'One to go.')}
+  else{M.discShake[k]=1;M.shake?.();refuse(o);o.textContent=`Refused. It isn’t ${N[k]}’s turn yet.`}}}
+{const N=['React','TypeScript','XState','NestJS','Docker','Python','Java','PostgreSQL','Keycloak'];if(!M.orb.length)M.orb=N.map(()=>1);const o=$('#so');
+$('#skip').onclick=()=>{M.orb=M.orb.map((e,i)=>Math.max(.02,e-.45-(i%4)*.2));const q=N.filter((n,i)=>M.orb[i]<.3);o.textContent=q.length?`Due for review: ${q.slice(0,4).join(', ')}${q.length>4?` and ${q.length-4} more`:''}.`:'Dimmer, but nothing is due yet.'};
+$('#practise').onclick=()=>{const k=M.orb.indexOf(Math.min(...M.orb));if(M.orb[k]>.95){o.textContent='Everything is already bright.';return}M.orb[k]=1;o.textContent=`You practised ${N[k]}. It’s lit again.`}}
+}
+</script>
+</body>
+</html>
